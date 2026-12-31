@@ -10,6 +10,8 @@
 , findutils
 , gnugrep
 , gnused
+, libx11
+, libxrandr
 , libnotify
 , p7zip
 , util-linux
@@ -37,12 +39,17 @@ stdenv.mkDerivation {
 
   src = lib.fileset.toSource {
     root = ./.;
-    fileset = lib.fileset.unions [ ./eight-bit-rpg-creator ./icon.png ];
+    fileset = lib.fileset.unions [ ./eight-bit-rpg-creator ./icon.png ./cover.c ];
   };
 
   nativeBuildInputs = [ makeWrapper copyDesktopItems ];
+  buildInputs = [ libx11 libxrandr ];
   dontConfigure = true;
-  dontBuild = true;
+  buildPhase = ''
+    runHook preBuild
+    $CC -O2 -Wall -Wextra -o cover cover.c -lX11 -lXrandr
+    runHook postBuild
+  '';
 
   desktopItems = [
     (makeDesktopItem {
@@ -60,11 +67,12 @@ stdenv.mkDerivation {
     runHook preInstall
     install -Dm755 eight-bit-rpg-creator $out/bin/eight-bit-rpg-creator
     install -Dm644 icon.png $out/share/icons/hicolor/256x256/apps/eight-bit-rpg-creator.png
+    install -Dm755 cover $out/libexec/eight-bit-rpg-creator/cover
     runHook postInstall
   '';
 
   postFixup = ''
-    wrapProgram $out/bin/eight-bit-rpg-creator ${lib.escapeShellArgs wrapperArgs}
+    wrapProgram $out/bin/eight-bit-rpg-creator ${lib.escapeShellArgs wrapperArgs} --set EIGHTBITRPGCREATOR_COVER $out/libexec/eight-bit-rpg-creator/cover
   '';
 
   meta = {
